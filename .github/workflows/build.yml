@@ -1,0 +1,88 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); fi
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
+      - name: Install tools
+        run: brew install xcodegen ldid
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project TodayNote.xcodeproj \
+            -scheme TodayNote \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" xcodebuild.log
+
+      - name: Show errors
+        if: failure()
+        run: grep -E "error:" xcodebuild.log | sort -u | head -200 || true
+
+      - name: Package IPA
+        run: |
+          APP=build/Build/Products/Release-iphoneos/TodayNote.app
+          ls -la "$APP/PlugIns" || true
+          test -f "$APP/PlugIns/TodayNoteWidgetExtension.appex/TodayNoteWidgetExtension"
+          ldid -STodayNoteWidget/TodayNoteWidget.entitlements "$APP/PlugIns/TodayNoteWidgetExtension.appex/TodayNoteWidgetExtension"
+          ldid -STodayNote/TodayNote.entitlements "$APP/TodayNote"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry TodayNote.ipa Payload
+          ls -lh TodayNote.ipa
+          unzip -l TodayNote.ipa | grep -E "PlugIns|Jua|Info.plist" | head -20
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TodayNote-ipa
+          path: TodayNote.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: xcodebuild.log
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: TodayNote 빌드 ${{ github.run_number }}
+          body: "SideStore로 TodayNote.ipa를 설치하세요. 커밋: ${{ github.sha }}"
+          prerelease: true
+          files: TodayNote.ipa

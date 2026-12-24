@@ -1,0 +1,42 @@
+# TodayNote
+
+투두메이트 구조를 따른 오프라인 투두·루틴·일기·통계 iOS 앱(SwiftUI, iOS 17+)과 **인터랙티브 WidgetKit 위젯**.
+`main`에 푸시하면 GitHub Actions(macOS 26)가 XcodeGen으로 프로젝트를 만들고 서명 없는 `TodayNote.ipa`를 빌드해 Releases에 올린다. SideStore로 설치한다.
+
+## 기능
+
+- **투두**: 월/주 달력(날짜 위 투두메이트식 완료 네모 아이콘: 점·남은 개수·부분 완료·✓), `[목표 +]` 알약 + 인라인 입력, 체크 줄(스프링 애니메이션·햅틱), 항목 수정 시트(제목·목표·날짜·내일로 미루기·시간·메모·삭제), 검색
+- **루틴**: 요일별 반복 루틴(오늘 목록에 자동으로 나타남), 루틴 편집
+- **일기**: 날짜별 기분 이모지 5종 + 글 + 최근 기록
+- **통계**: 7일/이번 달/전체 달성률, 완료 수, 연속 달성, 목표별 막대, 최근 28일 히트맵
+- **글꼴**: 둥근체(Jua, 번들 포함) / 시스템 기본
+- **인터랙티브 위젯** (iOS 17+): 홈 화면 Small/Medium/Large + 잠금화면 Rectangular. 오늘 남은 할 일을 보여 주고, **항목을 탭하면 완료 처리되어 위젯 목록에서 즉시 사라진다**(`AppIntent` + `Button(intent:)`, App Group `group.com.seungwoo.todaynote` 공유). 모두 끝나면 "오늘 할 일 완료" 상태.
+- **동기화 (아이폰 ↔ 아이패드)**: Cloudflare Worker `today-note-sync` + KV. 설정에 서버 주소가 미리 채워져 있고 동기화 코드만 붙여넣으면 앱 실행/변경/백그라운드 진입 시 `updatedAt` 기준으로 자동 병합·동기화.
+- **Google 로그인 (선택)**: 설정의 Google 섹션에 iOS OAuth Client ID를 넣으면 `ASWebAuthenticationSession`(PKCE)로 로그인해 같은 Google 계정의 기기끼리 `/api/google/data`로 동기화. 서버에 `GOOGLE_CLIENT_ID` 시크릿이 있어야 동작.
+- Apple 로그인·iCloud(CloudKit)는 무료 Apple 개발자 계정(SideStore)에서 entitlements가 막혀 있어 포함하지 않았다.
+
+## 구조
+
+- `TodayNote/` 앱 (SwiftUI, `@Observable`)
+- `TodayNoteWidget/` WidgetKit 익스텐션 (인터랙티브 위젯)
+- `Shared/` 앱·위젯 공용 (모델, App Group 저장소, 초기 시드, `CompleteTodoIntent`)
+- `sync-worker/` Cloudflare Worker(`today-note-sync`) + `deploy.py`
+- `project.yml` XcodeGen 설정 (앱 `com.seungwoo.todaynote`, 위젯 `com.seungwoo.todaynote.widgets`)
+
+## 초기 데이터
+
+미니앱 '오늘의 노트'에 저장된 실제 값(목표 6개, 12/23~12/27 공부 계획 21개와 완료 상태, 루틴 2개, 12/24 루틴 체크, 둥근체)을 최초 1회만 시드로 넣는다. 사용자의 테스트 입력(`나낭`, `ㅌ어ㅓㅌ`, `너엉`)은 넣지 않았다.
+
+## 설치 (SideStore)
+
+1. 최신 릴리스의 `TodayNote.ipa`를 내려받아 SideStore로 설치한다.
+2. 설정(톱니바퀴) > **동기화 (iPhone ↔ iPad)**에서 동기화 서버는 미리 채워져 있으니 **동기화 코드**만 붙여넣고 "코드 저장"을 누른다.
+3. 아이폰과 아이패드에 같은 코드를 넣으면 자동으로 서로 맞춰진다.
+4. 위젯: 홈 화면 길게 누르기 > 위젯 추가 > TodayNote에서 원하는 크기를 고른다. 항목을 탭하면 완료되어 사라진다.
+5. 설정 > 진단의 **위젯 공유 폴더**가 "연결 안 됨"이면 SideStore에서 TodayNote를 지웠다가 다시 설치하면 대부분 해결된다(무료 개발자 계정 앱 그룹 권한).
+
+무료 Apple 개발자 계정 제한상 동시에 서명할 수 있는 앱은 3개까지이고, SideStore 백그라운드 갱신으로 7일마다 다시 서명한다.
+
+## 동기화 서버
+
+`sync-worker/README.md` 참고. 공개 저장소에 토큰/시크릿은 없다.

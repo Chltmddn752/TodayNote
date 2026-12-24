@@ -1,0 +1,12 @@
+# `wrangler deploy`로 다시 올릴 때를 위한 설정 (이번 배포는 deploy.py로 API 직접 업로드)
+name = "today-note-sync"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "TODAY_NOTE_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+# 시크릿 SYNC_TOKEN(동기화 코드)과 선택 GOOGLE_CLIENT_ID는 파일에 두지 않는다.
+# wrangler secret put SYNC_TOKEN / wrangler secret put GOOGLE_CLIENT_ID

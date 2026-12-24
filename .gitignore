@@ -1,0 +1,8 @@
+.DS_Store
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+TodayNote.xcodeproj/
+Payload/
+*.ipa
