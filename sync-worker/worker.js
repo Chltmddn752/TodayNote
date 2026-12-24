@@ -34,6 +34,7 @@ export default {
         return json({
           ok: true,
           service: "today-note-sync",
+          version: "2026-12-24.2",
           time: new Date().toISOString(),
           endpoints: ["/health", "/api/data", "/api/google/data"],
         });
@@ -44,6 +45,7 @@ export default {
         return json({
           ok: true,
           service: "today-note-sync",
+          version: "2026-12-24.2",
           time: new Date().toISOString(),
           hasData: !!stored,
           updatedAt: stored?.updatedAt ?? null,
@@ -56,6 +58,7 @@ export default {
         if (authError) return authError;
         if (request.method === "GET") return await handleGet(env, KV_DATA_KEY);
         if (request.method === "POST") return await handlePost(request, env, KV_DATA_KEY);
+        if (request.method === "DELETE") return await handleDelete(env, KV_DATA_KEY);
         return methodNotAllowed();
       }
 
@@ -65,6 +68,7 @@ export default {
         const key = GOOGLE_KEY_PREFIX + identity.sub;
         if (request.method === "GET") return await handleGet(env, key);
         if (request.method === "POST") return await handlePost(request, env, key);
+        if (request.method === "DELETE") return await handleDelete(env, key);
         return methodNotAllowed();
       }
 
@@ -155,6 +159,11 @@ async function handleGet(env, key) {
     return json({ ok: true, exists: false, updatedAt: null, data: null });
   }
   return json({ ok: true, exists: true, updatedAt: stored.updatedAt ?? null, data: stored });
+}
+
+async function handleDelete(env, key) {
+  await env.TODAY_NOTE_KV.delete(key);
+  return json({ ok: true, deleted: true });
 }
 
 async function handlePost(request, env, key) {
@@ -255,7 +264,7 @@ function mergeData(a, b) {
 function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
   };
 }

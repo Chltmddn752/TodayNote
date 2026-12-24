@@ -97,12 +97,12 @@ struct TodayNoteWidget: Widget {
 }
 
 private enum WColor {
-    static let bg = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.09, green: 0.09, blue: 0.086, alpha: 1) : .white })
-    static let soft = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.141, green: 0.141, blue: 0.133, alpha: 1) : UIColor(red: 0.961, green: 0.957, blue: 0.949, alpha: 1) })
-    static let ink = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.953, green: 0.949, blue: 0.937, alpha: 1) : UIColor(red: 0.078, green: 0.078, blue: 0.075, alpha: 1) })
-    static let muted = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.63, alpha: 1) : UIColor(white: 0.42, alpha: 1) })
-    static let faint = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.42, alpha: 1) : UIColor(white: 0.64, alpha: 1) })
-    static let primary = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.306, green: 0.631, blue: 0.969, alpha: 1) : UIColor(red: 0.0, green: 0.459, blue: 0.871, alpha: 1) })
+    static let bg = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.09, green: 0.09, blue: 0.086, alpha: 1) : .white })
+    static let soft = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.141, green: 0.141, blue: 0.133, alpha: 1) : UIColor(red: 0.961, green: 0.957, blue: 0.949, alpha: 1) })
+    static let ink = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.953, green: 0.949, blue: 0.937, alpha: 1) : UIColor(red: 0.078, green: 0.078, blue: 0.075, alpha: 1) })
+    static let muted = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.63, alpha: 1) : UIColor(white: 0.42, alpha: 1) })
+    static let faint = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.42, alpha: 1) : UIColor(white: 0.64, alpha: 1) })
+    static let primary = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.306, green: 0.631, blue: 0.969, alpha: 1) : UIColor(red: 0.0, green: 0.459, blue: 0.871, alpha: 1) })
 }
 
 struct TodayNoteWidgetView: View {

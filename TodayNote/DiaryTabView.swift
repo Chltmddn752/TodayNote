@@ -8,12 +8,17 @@ struct DiaryTabView: View {
     @State private var mood = ""
     @State private var loadedDate = ""
 
-    private let moods: [(id: String, emoji: String)] = [
-        ("great", "😄"),
-        ("good", "🙂"),
-        ("ok", "😐"),
-        ("tired", "😮‍💨"),
-        ("bad", "😔")
+    private struct Mood: Identifiable {
+        let id: String
+        let emoji: String
+    }
+
+    private let moods: [Mood] = [
+        Mood(id: "great", emoji: "😄"),
+        Mood(id: "good", emoji: "🙂"),
+        Mood(id: "ok", emoji: "😐"),
+        Mood(id: "tired", emoji: "😮‍💨"),
+        Mood(id: "bad", emoji: "😔")
     ]
 
     private var currentEntry: DiaryEntry? {
@@ -89,7 +94,7 @@ struct DiaryTabView: View {
 
     private var moodStrip: some View {
         HStack(spacing: 6) {
-            ForEach(moods, id: \.id) { item in
+            ForEach(moods) { item in
                 let on = mood == item.id
                 Button {
                     mood = on ? "" : item.id

@@ -24,7 +24,8 @@ TodayNote iOS 앱(아이폰·아이패드)과 피클이 오늘의 노트 데이�
 | GET | `/health` | 공개 상태 확인 (`hasData`, `updatedAt`, `todoCount`) |
 | GET | `/api/data` | 저장된 노트 조회 (`{ok, exists, updatedAt, data}`) |
 | POST | `/api/data` | 보낸 노트를 기존 저장값과 `updatedAt` 기준으로 병합해 저장하고 병합 결과를 돌려줌 |
-| GET/POST | `/api/google/data` | Google 계정(sub)별 노트 조회/병합 저장 |
+| DELETE | `/api/data` | 저장된 노트 지우기 (초기화) |
+| GET/POST/DELETE | `/api/google/data` | Google 계정(sub)별 노트 조회/병합 저장/초기화 |
 
 POST 본문은 TodayNoteData JSON 그대로이거나 `{ "data": { ... } }` 형태 모두 가능하다.
 
@@ -36,6 +37,14 @@ curl -sS https://today-note-sync.chltmddn752.workers.dev/health
 curl -sS -H "Authorization: Bearer $TODAY_NOTE_SYNC_TOKEN" \
   https://today-note-sync.chltmddn752.workers.dev/api/data | python3 -m json.tool
 ```
+
+## 스모크 테스트
+
+```bash
+TODAY_NOTE_SYNC_TOKEN="$TODAY_NOTE_SYNC_TOKEN" python3 smoke_test.py
+```
+
+헬스 체크, 인증(401), push/pull 병합(최신 `updatedAt` 승리)을 확인하고 테스트 데이터를 지운 뒤 이전 값이 있으면 복원한다.
 
 ## 다시 배포하기
 

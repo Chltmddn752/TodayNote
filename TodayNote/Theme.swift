@@ -13,7 +13,7 @@ extension UIColor {
 
 extension Color {
     static func tnDynamic(light: UInt32, dark: UInt32) -> Color {
-        Color(UIColor { trait in
+        Color(uiColor: UIColor { trait in
             UIColor(hexValue: trait.userInterfaceStyle == .dark ? dark : light)
         })
     }
