@@ -62,31 +62,28 @@ enum SharedStore {
         #endif
     }
 
-    // MARK: 위젯에서 완료 처리
+    // MARK: 위젯에서 완료 토글
 
-    /// 위젯에서 항목을 탭했을 때 호출. 할 일이면 done = true, 루틴이면 그날의 체크를 true로 만든다.
+    /// 위젯에서 항목을 탭했을 때 호출. 앱의 AppState.toggle과 같은 규칙으로 done을 토글한다.
+    /// 할 일이면 done을, 루틴이면 그날의 체크를 뒤집고(체크가 없으면 완료로 추가) updatedAt을 갱신한다.
     @discardableResult
-    static func completeItem(id: String, date: String, isRoutine: Bool) -> Bool {
+    static func toggleItem(id: String, date: String, isRoutine: Bool) -> Bool {
         let now = nowMillis()
         var changed = false
         let updated = update { d in
             if isRoutine {
                 if let idx = d.routineChecks.firstIndex(where: { $0.routineId == id && $0.date == date }) {
-                    if !d.routineChecks[idx].done {
-                        d.routineChecks[idx].done = true
-                        d.routineChecks[idx].updatedAt = now
-                        changed = true
-                    }
+                    d.routineChecks[idx].done.toggle()
+                    d.routineChecks[idx].updatedAt = now
+                    changed = true
                 } else {
                     d.routineChecks.append(RoutineCheck(id: "\(id)_\(date)", routineId: id, date: date, done: true, updatedAt: now))
                     changed = true
                 }
             } else if let idx = d.todos.firstIndex(where: { $0.id == id }) {
-                if !d.todos[idx].done {
-                    d.todos[idx].done = true
-                    d.todos[idx].updatedAt = now
-                    changed = true
-                }
+                d.todos[idx].done.toggle()
+                d.todos[idx].updatedAt = now
+                changed = true
             }
         }
         _ = updated

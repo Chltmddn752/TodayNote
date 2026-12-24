@@ -10,7 +10,7 @@
 - **일기**: 날짜별 기분 이모지 5종 + 글 + 최근 기록
 - **통계**: 7일/이번 달/전체 달성률, 완료 수, 연속 달성, 목표별 막대, 최근 28일 히트맵
 - **글꼴**: 둥근체(Jua, 번들 포함) / 시스템 기본
-- **인터랙티브 위젯** (iOS 17+): 홈 화면 Small/Medium/Large + 잠금화면 Rectangular. 오늘 남은 할 일을 보여 주고, **항목을 탭하면 완료 처리되어 위젯 목록에서 즉시 사라진다**(`AppIntent` + `Button(intent:)`, App Group `group.com.seungwoo.todaynote` 공유). 모두 끝나면 "오늘 할 일 완료" 상태.
+- **인터랙티브 위젯** (iOS 17+): 홈 화면 Small/Medium/Large + 잠금화면 Rectangular. 오늘 할 일(완료 포함)을 앱과 같은 순서로 보여 주고, **항목을 탭하면 완료/완료 해제가 토글된다**(`AppIntent` + `Button(intent:)`, App Group `group.com.seungwoo.todaynote` 공유). 완료한 항목은 목록에서 지워지지 않고 앱처럼 체크·빗금·흐린 글씨로 남으며, 다시 탭하면 완료가 풀린다. 상단에는 남은 개수를 표시하고 모두 끝나면 "완료" 배지가 된다.
 - **동기화 (아이폰 ↔ 아이패드)**: Cloudflare Worker `today-note-sync` + KV. 설정에 서버 주소가 미리 채워져 있고 동기화 코드만 붙여넣으면 앱 실행/변경/백그라운드 진입 시 `updatedAt` 기준으로 자동 병합·동기화.
 - **Google 로그인 (선택)**: 설정의 Google 섹션에 iOS OAuth Client ID를 넣으면 `ASWebAuthenticationSession`(PKCE)로 로그인해 같은 Google 계정의 기기끼리 `/api/google/data`로 동기화. 서버에 `GOOGLE_CLIENT_ID` 시크릿이 있어야 동작.
 - Apple 로그인·iCloud(CloudKit)는 무료 Apple 개발자 계정(SideStore)에서 entitlements가 막혀 있어 포함하지 않았다.
@@ -32,7 +32,7 @@
 1. 최신 릴리스의 `TodayNote.ipa`를 내려받아 SideStore로 설치한다.
 2. 설정(톱니바퀴) > **동기화 (iPhone ↔ iPad)**에서 동기화 서버는 미리 채워져 있으니 **동기화 코드**만 붙여넣고 "코드 저장"을 누른다.
 3. 아이폰과 아이패드에 같은 코드를 넣으면 자동으로 서로 맞춰진다.
-4. 위젯: 홈 화면 길게 누르기 > 위젯 추가 > TodayNote에서 원하는 크기를 고른다. 항목을 탭하면 완료되어 사라진다.
+4. 위젯: 홈 화면 길게 누르기 > 위젯 추가 > TodayNote에서 원하는 크기를 고른다. 항목을 탭하면 완료되고 빗금이 채워지며, 다시 탭하면 완료가 풀린다.
 5. 설정 > 진단의 **위젯 공유 폴더**가 "연결 안 됨"이면 SideStore에서 TodayNote를 지웠다가 다시 설치하면 대부분 해결된다(무료 개발자 계정 앱 그룹 권한).
 
 무료 Apple 개발자 계정 제한상 동시에 서명할 수 있는 앱은 3개까지이고, SideStore 백그라운드 갱신으로 7일마다 다시 서명한다.
