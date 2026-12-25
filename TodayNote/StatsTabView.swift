@@ -174,7 +174,7 @@ struct StatsTabView: View {
                             .font(app.font(13, .semibold))
                             .foregroundStyle(TN.ink)
                         Spacer()
-                        Text("\(entry.done)/\(entry.total)")
+                        Text(verbatim: "\(entry.done)/\(entry.total)")
                             .font(app.font(12.5, .medium))
                             .foregroundStyle(TN.muted)
                             .monospacedDigit()
@@ -203,7 +203,7 @@ struct StatsTabView: View {
                 ForEach(Array(snap.heatmap.indices), id: \.self) { idx in
                     let cell = snap.heatmap[idx]
                     let level = heatLevel(cell)
-                    Text("\(cell.day)")
+                    Text(verbatim: "\(cell.day)")
                         .font(app.font(11, level >= 2 ? .bold : .medium))
                         .foregroundStyle(level == 0 ? TN.faint : (level == 1 ? TN.primary : Color.white))
                         .frame(maxWidth: .infinity)

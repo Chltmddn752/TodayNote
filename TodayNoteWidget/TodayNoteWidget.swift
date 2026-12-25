@@ -190,7 +190,7 @@ struct TodayNoteWidgetView: View {
                 .frame(height: 18)
                 .background(WColor.primary.opacity(0.12), in: Capsule())
             } else {
-                Text("\(entry.remainingCount)개 남음")
+                Text(verbatim: "\(entry.remainingCount)개 남음")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundStyle(WColor.primary)
                     .padding(.horizontal, 6)
@@ -235,11 +235,11 @@ struct TodayNoteWidgetView: View {
     @ViewBuilder
     private func footer(limit: Int) -> some View {
         if entry.items.count > limit {
-            Text("+\(entry.items.count - limit)개 더")
+            Text(verbatim: "+\(entry.items.count - limit)개 더")
                 .font(.system(size: 11, weight: .medium, design: .rounded))
                 .foregroundStyle(WColor.faint)
         } else if entry.allDone {
-            Text("\(entry.totalCount)개 모두 끝냈어요")
+            Text(verbatim: "\(entry.totalCount)개 모두 끝냈어요")
                 .font(.system(size: 11, weight: .medium, design: .rounded))
                 .foregroundStyle(WColor.muted)
         }
@@ -344,7 +344,7 @@ struct TodayNoteWidgetView: View {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 12, weight: .semibold))
                     }
-                    Text(entry.allDone ? "오늘 할 일 완료" : "오늘 할 일 \(entry.remainingCount)개 남음")
+                    Text(verbatim: entry.allDone ? "오늘 할 일 완료" : "오늘 할 일 \(entry.remainingCount)개 남음")
                         .font(.headline)
                         .lineLimit(1)
                 }

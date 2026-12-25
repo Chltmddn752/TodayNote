@@ -64,12 +64,12 @@ struct TodoTabView: View {
         let selItems = app.data.items(on: app.selectedDate)
         let selDone = selItems.filter { $0.done }.count
         return HStack(alignment: .center, spacing: 6) {
-            Text("\(ym.year)년 \(ym.month)월")
+            Text(verbatim: "\(ym.year)년 \(ym.month)월")
                 .font(app.font(15, .bold))
                 .foregroundStyle(TN.ink)
                 .contentTransition(.numericText())
             if !selItems.isEmpty {
-                Text("\(selDone)/\(selItems.count)")
+                Text(verbatim: "\(selDone)/\(selItems.count)")
                     .font(app.font(12, .medium))
                     .foregroundStyle(TN.faint)
                     .contentTransition(.numericText())
@@ -196,7 +196,7 @@ struct TodoTabView: View {
     private func dayNumber(_ cell: CalCell) -> some View {
         let isSel = cell.iso == app.selectedDate
         let isToday = cell.iso == TodayNoteDate.todayISO()
-        Text("\(cell.day)")
+        Text(verbatim: "\(cell.day)")
             .font(app.font(11, (isSel || isToday) ? .bold : .medium))
             .foregroundStyle(isSel ? TN.bg : (cell.dow == 0 ? TN.sun : (cell.dow == 6 ? TN.primary : (isToday ? TN.ink : TN.muted))))
             .frame(width: 21, height: 21)
@@ -224,12 +224,12 @@ struct TodoTabView: View {
                     .foregroundStyle(.white)
             } else if doneCount > 0 {
                 RoundedRectangle(cornerRadius: 8, style: .continuous).fill(col.opacity(0.85))
-                Text("\(remaining)")
+                Text(verbatim: "\(remaining)")
                     .font(app.font(10.5, .bold))
                     .foregroundStyle(.white)
             } else if !nonRoutine.isEmpty {
                 RoundedRectangle(cornerRadius: 8, style: .continuous).fill(TN.calIdle)
-                Text("\(nonRoutine.count)")
+                Text(verbatim: "\(nonRoutine.count)")
                     .font(app.font(10.5, .bold))
                     .foregroundStyle(TN.ink2)
             } else if !list.isEmpty {
