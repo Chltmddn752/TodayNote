@@ -87,11 +87,11 @@ final class AppState {
 
     // MARK: 토스트
 
-    func showToast(_ message: String) {
+    func showToast(_ message: String, duration: Duration = .seconds(1.8)) {
         toastMessage = message
         toastTask?.cancel()
         toastTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1.8))
+            try? await Task.sleep(for: duration)
             guard !Task.isCancelled else { return }
             self?.toastMessage = nil
         }

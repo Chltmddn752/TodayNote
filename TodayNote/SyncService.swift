@@ -6,6 +6,14 @@ enum SyncReason {
     case change, foreground, background, manual
 }
 
+/// 로딩 화면을 띄운 동기화의 결과.
+enum LoadingSyncResult {
+    case success
+    case timedOut
+    case failed
+    case skipped
+}
+
 enum SyncError: LocalizedError {
     case badURL
     case unauthorized
@@ -32,6 +40,14 @@ enum SyncError: LocalizedError {
 final class SyncService {
     static let shared = SyncService()
     static let defaultServerURL = "https://today-note-sync.chltmddn752.workers.dev"
+
+    /// 로딩 화면 동기화 제한 시간과 최소 표시 시간.
+    static let launchSyncTimeout: Duration = .seconds(7)
+    static let foregroundSyncTimeout: Duration = .seconds(6)
+    private static let launchMinDisplay: Duration = .milliseconds(550)
+    private static let foregroundMinDisplay: Duration = .milliseconds(350)
+    /// 방금 동기화를 마쳤으면 포그라운드 복귀 때 다시 깜빡이지 않는다.
+    private static let foregroundDebounceWindow: TimeInterval = 8
 
     enum Keys {
         static let url = "todaynote.sync.url"
@@ -71,6 +87,9 @@ final class SyncService {
     private(set) var lastSyncError: String?
     private(set) var isSyncing = false
     private(set) var syncCount = 0
+    /// 로딩 화면이 떠 있는 동안 true (RootView가 이 값을 보고 오버레이를 그린다).
+    private(set) var isShowingSyncScreen = false
+    private(set) var lastSyncTimedOut = false
 
     @ObservationIgnored private var token = ""
     @ObservationIgnored private var googleIDToken = ""
@@ -78,6 +97,8 @@ final class SyncService {
     @ObservationIgnored private var googleExpiry: Date?
     @ObservationIgnored private var debounceTask: Task<Void, Never>?
     @ObservationIgnored private var syncAgain = false
+    @ObservationIgnored private var loadingSyncInProgress = false
+    @ObservationIgnored private var timeoutCancelRequested = false
 
     private init() {
         let d = UserDefaults.standard
@@ -93,6 +114,8 @@ final class SyncService {
         googleRefreshToken = KeychainStore.read("todaynote.google.refreshToken") ?? d.string(forKey: Keys.googleRefreshFallback) ?? ""
         googleExpiry = d.object(forKey: Keys.googleExpiry) as? Date
         hasGoogleLogin = !googleIDToken.isEmpty || !googleRefreshToken.isEmpty
+        // 동기화가 설정돼 있으면 첫 화면부터 로딩 화면을 덮어 오래된 목록이 먼저 보이지 않게 한다.
+        isShowingSyncScreen = autoSyncEnabled && isConfigured
     }
 
     // MARK: - 연결 상태
@@ -107,6 +130,9 @@ final class SyncService {
 
     var usesGoogle: Bool { googleSyncEnabled && hasGoogleLogin }
     var isConfigured: Bool { normalizedBase != nil && (usesGoogle || hasToken) }
+    /// 자동 동기화가 켜져 있고 Google 로그인이나 동기화 코드가 설정돼 있을 때만
+    /// 앱을 열 때 로딩 화면을 띄우고 기다린다.
+    var shouldSyncOnLaunch: Bool { autoSyncEnabled && isConfigured }
 
     var statusLabel: String {
         if usesGoogle { return googleEmail.map { "Google 로그인 (\($0))" } ?? "Google 로그인" }
@@ -228,6 +254,86 @@ final class SyncService {
         storeGoogleCredentials()
     }
 
+    // MARK: - 로딩 화면 동기화
+
+    /// 앱을 새로 열었을 때(콜드 스타트): 설정돼 있으면 로딩 화면을 띄우고 그동안 동기화한다.
+    @discardableResult
+    func runLaunchSync() async -> LoadingSyncResult {
+        guard shouldSyncOnLaunch else {
+            isShowingSyncScreen = false
+            return .skipped
+        }
+        return await runLoadingSync(timeout: Self.launchSyncTimeout, minDisplay: Self.launchMinDisplay)
+    }
+
+    /// 백그라운드에서 돌아왔을 때: 방금 동기화한 직후가 아니면 로딩 화면과 함께 동기화한다.
+    @discardableResult
+    func runForegroundSyncIfNeeded() async -> LoadingSyncResult {
+        guard shouldSyncOnLaunch, !loadingSyncInProgress else { return .skipped }
+        if let last = lastSyncAt, Date().timeIntervalSince(last) < Self.foregroundDebounceWindow {
+            return .skipped
+        }
+        return await runLoadingSync(timeout: Self.foregroundSyncTimeout, minDisplay: Self.foregroundMinDisplay)
+    }
+
+    private func runLoadingSync(timeout: Duration, minDisplay: Duration) async -> LoadingSyncResult {
+        guard shouldSyncOnLaunch, !loadingSyncInProgress else { return .skipped }
+        loadingSyncInProgress = true
+        debounceTask?.cancel()
+        isShowingSyncScreen = true
+
+        let clock = ContinuousClock()
+        let started = clock.now
+        let result = await syncWithTimeout(timeout)
+        let elapsed = started.duration(to: clock.now)
+        if elapsed < minDisplay {
+            try? await Task.sleep(for: minDisplay - elapsed)
+        }
+
+        loadingSyncInProgress = false
+        isShowingSyncScreen = false
+        return result
+    }
+
+    /// 전체 동기화에 시간 제한을 건다. 넘기면 진행 중인 요청을 취소하고 타임아웃으로 돌려준다.
+    private func syncWithTimeout(_ timeout: Duration) async -> LoadingSyncResult {
+        lastSyncTimedOut = false
+        let startCount = syncCount
+
+        if isSyncing {
+            // 설정에서 수동 동기화 등이 이미 돌고 있으면 끝날 때까지만 기다린다.
+            let deadline = ContinuousClock.now.advanced(by: timeout)
+            while isSyncing && ContinuousClock.now < deadline {
+                try? await Task.sleep(for: .milliseconds(80))
+            }
+            if syncCount > startCount { return .success }
+            if isSyncing { return .timedOut }
+            return lastSyncTimedOut ? .timedOut : .failed
+        }
+
+        let syncTask = Task { @MainActor in
+            await self.syncNow(manual: false)
+        }
+        let timerTask = Task { @MainActor in
+            try? await Task.sleep(for: timeout)
+            if !Task.isCancelled {
+                self.timeoutCancelRequested = true
+                syncTask.cancel()
+            }
+        }
+        let ok = await syncTask.value
+        timerTask.cancel()
+        timeoutCancelRequested = false
+        if ok { return .success }
+        return lastSyncTimedOut ? .timedOut : .failed
+    }
+
+    private func isCancellation(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        if let urlError = error as? URLError, urlError.code == .cancelled { return true }
+        return false
+    }
+
     // MARK: - 동기화
 
     func scheduleSync(reason: SyncReason = .change, delay: Duration? = nil) {
@@ -303,7 +409,12 @@ final class SyncService {
             }
             return true
         } catch {
-            lastSyncError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            if timeoutCancelRequested && (Task.isCancelled || isCancellation(error)) {
+                lastSyncTimedOut = true
+                lastSyncError = "서버 응답이 없어요 (시간 초과)"
+            } else {
+                lastSyncError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
             return false
         }
     }

@@ -12,6 +12,7 @@
 - **글꼴**: 둥근체(Jua, 번들 포함) / 시스템 기본
 - **인터랙티브 위젯** (iOS 17+): 홈 화면 Small/Medium/Large + 잠금화면 Rectangular. 오늘 할 일(완료 포함)을 앱과 같은 순서로 보여 주고, **항목을 탭하면 완료/완료 해제가 토글된다**(`AppIntent` + `Button(intent:)`, App Group `group.com.seungwoo.todaynote` 공유). 완료한 항목은 목록에서 지워지지 않고 앱처럼 체크·빗금·흐린 글씨로 남으며, 다시 탭하면 완료가 풀린다. 상단에는 남은 개수를 표시하고 모두 끝나면 "완료" 배지가 된다.
 - **동기화 (아이폰 ↔ 아이패드)**: Cloudflare Worker `today-note-sync` + KV. 설정에 서버 주소가 미리 채워져 있고 동기화 코드만 붙여넣으면 앱 실행/변경/백그라운드 진입 시 `updatedAt` 기준으로 자동 병합·동기화.
+- **로딩 화면 동기화**: 동기화가 설정된 기기에서는 앱을 열 때(콜드 스타트)와 백그라운드에서 돌아올 때 로딩 화면(체크 아이콘 + “동기화 중...”)을 먼저 띄우고, 그동안 서버 동기화를 마친 뒤 최신 목록으로 메인 화면을 연다. 미설정 기기에서는 바로 메인 화면이 열린다. 타임아웃(콜드 스타트 7초·복귀 6초)이나 실패 시 저장된 로컬 데이터로 안전하게 열고 짧은 토스트로 알린다. 방금 동기화를 마친 8초 이내 복귀는 다시 깜빡이지 않는다.
 - **Google 로그인 (선택)**: 설정의 Google 섹션에 iOS OAuth Client ID를 넣으면 `ASWebAuthenticationSession`(PKCE)로 로그인해 같은 Google 계정의 기기끼리 `/api/google/data`로 동기화. 서버에 `GOOGLE_CLIENT_ID` 시크릿이 있어야 동작.
 - Apple 로그인·iCloud(CloudKit)는 무료 Apple 개발자 계정(SideStore)에서 entitlements가 막혀 있어 포함하지 않았다.
 
