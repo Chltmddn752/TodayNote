@@ -33,9 +33,32 @@ struct RootView: View {
                     .transition(.opacity)
                     .zIndex(10)
             }
+            if let previewTitle = app.previewLoadingTitle {
+                ZStack {
+                    Color.black.opacity(0.35).ignoresSafeArea()
+                    VStack(spacing: 10) {
+                        ProgressView()
+                            .tint(.white)
+                        Text("파일 여는 중...")
+                            .font(app.font(13, .semibold))
+                            .foregroundStyle(.white)
+                        Text(previewTitle)
+                            .font(app.font(11.5))
+                            .foregroundStyle(.white.opacity(0.8))
+                            .lineLimit(1)
+                            .padding(.horizontal, 8)
+                    }
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 18)
+                    .background(TN.ink.opacity(0.88), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .transition(.opacity)
+                .zIndex(11)
+            }
         }
         .animation(.easeInOut(duration: 0.25), value: sync.isShowingSyncScreen)
         .animation(.easeOut(duration: 0.2), value: app.toastMessage)
+        .animation(.easeInOut(duration: 0.2), value: app.previewLoadingTitle)
         .sheet(isPresented: $app.settingsOpen) {
             SettingsView()
         }

@@ -94,6 +94,39 @@ struct TodoCategory: Codable, Identifiable, Hashable {
     }
 }
 
+/// 할 일에 붙이는 비공개 첨부 파일 메타데이터(원본 바이트는 today-note-sync의 인증된 파일 API에 있음).
+struct TodoAttachment: Codable, Identifiable, Hashable {
+    var id: String
+    var filename: String
+    var mimeType: String
+    var size: Int
+    var uploadedAt: Double
+    var chunkCount: Int?
+
+    enum CodingKeys: String, CodingKey { case id, filename, mimeType, size, uploadedAt, chunkCount }
+
+    init(id: String, filename: String, mimeType: String, size: Int, uploadedAt: Double = 0, chunkCount: Int? = nil) {
+        self.id = id
+        self.filename = filename
+        self.mimeType = mimeType
+        self.size = size
+        self.uploadedAt = uploadedAt
+        self.chunkCount = chunkCount
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        filename = try c.decodeIfPresent(String.self, forKey: .filename) ?? "파일"
+        mimeType = try c.decodeIfPresent(String.self, forKey: .mimeType) ?? "application/octet-stream"
+        size = try c.decodeIfPresent(Int.self, forKey: .size) ?? 0
+        uploadedAt = try c.decodeIfPresent(Double.self, forKey: .uploadedAt) ?? 0
+        chunkCount = try c.decodeIfPresent(Int.self, forKey: .chunkCount)
+    }
+
+    var isImage: Bool { mimeType.lowercased().hasPrefix("image/") }
+}
+
 struct TodoItem: Codable, Identifiable, Hashable {
     var id: String
     var catId: String
@@ -105,11 +138,13 @@ struct TodoItem: Codable, Identifiable, Hashable {
     var createdAt: Double
     var updatedAt: Double
     var deleted: Bool
+    /// 첨부 파일 목록. 기존 서버 데이터에는 이 필드가 없어도 에러 없이 디코딩된다(옵셔널).
+    var attachments: [TodoAttachment]?
 
-    enum CodingKeys: String, CodingKey { case id, catId, date, title, memo, time, done, createdAt, updatedAt, deleted }
+    enum CodingKeys: String, CodingKey { case id, catId, date, title, memo, time, done, createdAt, updatedAt, deleted, attachments }
 
     init(id: String, catId: String, date: String, title: String, memo: String = "", time: String = "", done: Bool = false,
-         createdAt: Double = 0, updatedAt: Double = 0, deleted: Bool = false) {
+         createdAt: Double = 0, updatedAt: Double = 0, deleted: Bool = false, attachments: [TodoAttachment]? = nil) {
         self.id = id
         self.catId = catId
         self.date = date
@@ -120,6 +155,7 @@ struct TodoItem: Codable, Identifiable, Hashable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.deleted = deleted
+        self.attachments = attachments
     }
 
     init(from decoder: Decoder) throws {
@@ -134,6 +170,7 @@ struct TodoItem: Codable, Identifiable, Hashable {
         createdAt = try c.decodeIfPresent(Double.self, forKey: .createdAt) ?? 0
         updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt) ?? createdAt
         deleted = try c.decodeIfPresent(Bool.self, forKey: .deleted) ?? false
+        attachments = try c.decodeIfPresent([TodoAttachment].self, forKey: .attachments)
     }
 }
 
@@ -306,6 +343,7 @@ struct DayItem: Identifiable, Hashable {
     let done: Bool
     let isRoutine: Bool
     let createdAt: Double
+    let attachments: [TodoAttachment]
 }
 
 extension TodayNoteData {
@@ -329,13 +367,13 @@ extension TodayNoteData {
         var list: [DayItem] = []
         for t in todos where !t.deleted && t.date == iso {
             list.append(DayItem(id: t.id, title: t.title, catId: t.catId, time: t.time, memo: t.memo,
-                                done: t.done, isRoutine: false, createdAt: t.createdAt))
+                                done: t.done, isRoutine: false, createdAt: t.createdAt, attachments: t.attachments ?? []))
         }
         for r in routines where !r.deleted && r.active && r.days.contains(dow) {
             let checkId = "\(r.id)_\(iso)"
             let done = routineChecks.first(where: { $0.id == checkId || ($0.routineId == r.id && $0.date == iso) })?.done ?? false
             list.append(DayItem(id: r.id, title: r.title, catId: r.catId, time: r.time, memo: "",
-                                done: done, isRoutine: true, createdAt: r.createdAt))
+                                done: done, isRoutine: true, createdAt: r.createdAt, attachments: []))
         }
         list.sort { a, b in
             let ta = a.time.isEmpty ? "99:99" : a.time

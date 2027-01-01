@@ -11,6 +11,7 @@
 - **통계**: 7일/이번 달/전체 달성률, 완료 수, 연속 달성, 목표별 막대, 최근 28일 히트맵
 - **글꼴**: 둥근체(Jua, 번들 포함) / 시스템 기본
 - **인터랙티브 위젯** (iOS 17+): 홈 화면 Small/Medium/Large + 잠금화면 Rectangular. 오늘 할 일(완료 포함)을 앱과 같은 순서로 보여 주고, **항목을 탭하면 완료/완료 해제가 토글된다**(`AppIntent` + `Button(intent:)`, App Group `group.com.seungwoo.todaynote` 공유). 완료한 항목은 목록에서 지워지지 않고 앱처럼 체크·빗금·흐린 글씨로 남으며, 다시 탭하면 완료가 풀린다. 상단에는 남은 개수를 표시하고 모두 끝나면 "완료" 배지가 된다.
+- **파일·사진 첨부 (build-7)**: 모든 할 일의 편집 시트에 **파일·사진 첨부** 영역이 있다. **사진 선택**(`PhotosPicker`, 여러 장 가능)과 **파일 선택**(`fileImporter`, PDF·문서 등 모든 파일). 파일은 8 MiB 청크로 비공개 `today-note-sync`에 올라가고(인증 필수, 20MB 같은 제한 없음·최대 200 MiB) 업로드 진행률이 표시된다. 첨부 삭제 시 서버 파일·로컬 캐시·할 일 항목에서 함께 지워지고 동기화된다. 할 일 줄 아래에는 **사진은 작은 둥근 썸네일(40pt)**, PDF 등은 **`📄 파일명` 칩**으로 보이며, 탭하면 캐시 우선으로 인증 다운로드 후 **`QLPreviewController` 전체 화면 프리뷰**(사진 핀치 확대, PDF 스크롤, 오른쪽 위 공유로 공유/굿노트로 열기)가 뜬다.
 - **동기화 (아이폰 ↔ 아이패드)**: Cloudflare Worker `today-note-sync` + KV. 설정에 서버 주소가 미리 채워져 있고 동기화 코드만 붙여넣으면 앱 실행/변경/백그라운드 진입 시 `updatedAt` 기준으로 자동 병합·동기화.
 - **로딩 화면 동기화**: 동기화가 설정된 기기에서는 앱을 열 때(콜드 스타트)와 백그라운드에서 돌아올 때 로딩 화면(체크 아이콘 + “동기화 중...”)을 먼저 띄우고, 그동안 서버 동기화를 마친 뒤 최신 목록으로 메인 화면을 연다. 미설정 기기에서는 바로 메인 화면이 열린다. 타임아웃(콜드 스타트 7초·복귀 6초)이나 실패 시 저장된 로컬 데이터로 안전하게 열고 짧은 토스트로 알린다. 방금 동기화를 마친 8초 이내 복귀는 다시 깜빡이지 않는다.
 - **Google 로그인 (선택)**: 설정의 Google 섹션에 iOS OAuth Client ID를 넣으면 `ASWebAuthenticationSession`(PKCE)로 로그인해 같은 Google 계정의 기기끼리 `/api/google/data`로 동기화. 서버에 `GOOGLE_CLIENT_ID` 시크릿이 있어야 동작.
@@ -21,7 +22,8 @@
 - `TodayNote/` 앱 (SwiftUI, `@Observable`)
 - `TodayNoteWidget/` WidgetKit 익스텐션 (인터랙티브 위젯)
 - `Shared/` 앱·위젯 공용 (모델, App Group 저장소, 초기 시드, `CompleteTodoIntent`)
-- `sync-worker/` Cloudflare Worker(`today-note-sync`) + `deploy.py`
+- `sync-worker/` Cloudflare Worker(`today-note-sync`) + `deploy.py`, 첨부 파일 API(8 MiB KV 청크) 문서·`files_smoke_test.py`·`attach_file.py`
+- `TodayNote/AttachmentService.swift` 첨부 업로드/다운로드/캐시/썸네일, `AttachmentViews.swift` 썸네일·칩·편집 목록, `AttachmentPreview.swift` QLPreviewController 프리뷰
 - `project.yml` XcodeGen 설정 (앱 `com.seungwoo.todaynote`, 위젯 `com.seungwoo.todaynote.widgets`)
 
 ## 초기 데이터

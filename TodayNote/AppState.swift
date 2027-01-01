@@ -53,6 +53,8 @@ final class AppState {
     var addingCategoryId: String?
     var settingsOpen = false
     var toastMessage: String?
+    /// 첨부 파일을 내려받아 여는 동안 전체 화면 위에 뜨는 로딩 안내(파일 이름).
+    var previewLoadingTitle: String?
 
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
@@ -168,6 +170,36 @@ final class AppState {
         apply { d in
             guard let idx = d.todos.firstIndex(where: { $0.id == id }) else { return }
             d.todos[idx].deleted = true
+            d.todos[idx].updatedAt = now
+        }
+    }
+
+    // MARK: 첨부 파일
+
+    /// 업로드가 끝난 첨부를 할 일에 붙이고 동기화한다.
+    func addAttachment(todoId: String, attachment: TodoAttachment) {
+        let now = SharedStore.nowMillis()
+        apply { d in
+            guard let idx = d.todos.firstIndex(where: { $0.id == todoId }) else { return }
+            var list = d.todos[idx].attachments ?? []
+            if let existing = list.firstIndex(where: { $0.id == attachment.id }) {
+                list[existing] = attachment
+            } else {
+                list.append(attachment)
+            }
+            d.todos[idx].attachments = list
+            d.todos[idx].updatedAt = now
+        }
+    }
+
+    /// 할 일에서 첨부를 떼어 내고 동기화한다(서버·로컬 파일 삭제는 AttachmentService가 이어서 한다).
+    func removeAttachment(todoId: String, attachmentId: String) {
+        let now = SharedStore.nowMillis()
+        apply { d in
+            guard let idx = d.todos.firstIndex(where: { $0.id == todoId }) else { return }
+            var list = d.todos[idx].attachments ?? []
+            list.removeAll { $0.id == attachmentId }
+            d.todos[idx].attachments = list.isEmpty ? nil : list
             d.todos[idx].updatedAt = now
         }
     }

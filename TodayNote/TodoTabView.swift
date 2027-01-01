@@ -249,7 +249,8 @@ struct TodoTabView: View {
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(app.data.activeCategories) { cat in
                 let items = dayItems.filter { $0.catId == cat.id }.filter { item in
-                    query.isEmpty || (item.title + " " + item.memo).lowercased().contains(query)
+                    let haystack = (item.title + " " + item.memo + " " + item.attachments.map { $0.filename }.joined(separator: " ")).lowercased()
+                    return query.isEmpty || haystack.contains(query)
                 }
                 if query.isEmpty || !items.isEmpty {
                     GoalBlockView(
@@ -408,47 +409,56 @@ private struct TodoRowView: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Button {
-                Haptic.light()
-                app.toggle(item: item, date: date)
-            } label: {
-                TNCheckbox(done: item.done, color: color, size: 19)
-                    .frame(width: 24, height: 24)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(item.done ? "완료 취소" : "완료")
-
-            Button(action: onEdit) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(item.title)
-                        .font(app.font(14.5, item.done ? .regular : .medium))
-                        .foregroundStyle(item.done ? TN.faint : TN.ink)
-                        .strikethrough(item.done, color: TN.faint)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !subText.isEmpty {
-                        Text(subText)
-                            .font(app.font(12))
-                            .foregroundStyle(TN.faint)
-                            .lineLimit(1)
-                    }
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 10) {
+                Button {
+                    Haptic.light()
+                    app.toggle(item: item, date: date)
+                } label: {
+                    TNCheckbox(done: item.done, color: color, size: 19)
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+                .buttonStyle(.plain)
+                .accessibilityLabel(item.done ? "완료 취소" : "완료")
 
-            Button(action: onEdit) {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(TN.faint)
-                    .frame(width: 26, height: 24)
+                Button(action: onEdit) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(item.title)
+                            .font(app.font(14.5, item.done ? .regular : .medium))
+                            .foregroundStyle(item.done ? TN.faint : TN.ink)
+                            .strikethrough(item.done, color: TN.faint)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if !subText.isEmpty {
+                            Text(subText)
+                                .font(app.font(12))
+                                .foregroundStyle(TN.faint)
+                                .lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                Button(action: onEdit) {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(TN.faint)
+                        .frame(width: 26, height: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("더보기")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("더보기")
+
+            // 사진은 작은 둥근 썸네일, PDF·기타 파일은 📄 칩으로 할 일 줄 아래에 표시
+            if !item.attachments.isEmpty {
+                AttachmentStripView(attachments: item.attachments)
+                    .padding(.leading, 34)
+                    .padding(.trailing, 2)
+            }
         }
         .padding(.vertical, 7)
         .padding(.horizontal, 2)

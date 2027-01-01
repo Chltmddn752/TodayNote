@@ -6,6 +6,13 @@ enum SyncReason {
     case change, foreground, background, manual
 }
 
+/// 첨부 파일 API 호출에 쓰는 서버 주소·경로 접두사·Bearer 값.
+struct AttachmentAuth {
+    let base: String
+    let prefix: String
+    let bearer: String
+}
+
 /// 로딩 화면을 띄운 동기화의 결과.
 enum LoadingSyncResult {
     case success
@@ -138,6 +145,25 @@ final class SyncService {
         if usesGoogle { return googleEmail.map { "Google 로그인 (\($0))" } ?? "Google 로그인" }
         if hasToken { return normalizedBase == nil ? "서버 주소 확인 필요" : "동기화 코드 연결됨" }
         return "동기화 코드를 넣어 주세요"
+    }
+
+    // MARK: - 첨부 파일 인증
+
+    /// 첨부 파일 API에 쓸 서버 주소·접두사·Bearer를 돌려준다.
+    /// 동기화 코드가 있으면 `/api`(Bearer SYNC_TOKEN), Google 로그인을 쓰면 `/api/google`(Bearer Google ID 토큰).
+    func attachmentAuth() async throws -> AttachmentAuth {
+        guard let base = normalizedBase else { throw SyncError.badURL }
+        if usesGoogle {
+            try await ensureFreshGoogleToken()
+            return AttachmentAuth(base: base, prefix: "/api/google", bearer: googleIDToken)
+        }
+        guard hasToken else { throw SyncError.unauthorized }
+        return AttachmentAuth(base: base, prefix: "/api", bearer: token)
+    }
+
+    /// Google 토큰을 강제로 새로 받게 표시해 둔다(첨부 요청이 401을 받았을 때).
+    func invalidateGoogleToken() {
+        googleExpiry = Date().addingTimeInterval(-3600)
     }
 
     // MARK: - 동기화 코드(토큰)
